@@ -1,0 +1,4 @@
+# Raw copies of the source site's JSON. Make them again with scrape.py.
+data/raw/
+__pycache__/
+*.pyc

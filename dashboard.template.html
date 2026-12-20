@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Epstein Records: investigative dashboards</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --text: #191919; --text2: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac;
+  --track: #cce3fd; --land: #ececec; --wash: rgba(11,11,11,0.04);
+  --note-bg: #fff8e6; --note-line: #fbb315;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --text: #efefef; --text2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b;
+    --track: #0e3d7e; --land: #2a2a2a; --wash: rgba(255,255,255,0.06);
+    --note-bg: #2a2410; --note-line: #fbb315;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface: #191919; --text: #efefef; --text2: #9c9c9c;
+  --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b;
+  --track: #0e3d7e; --land: #2a2a2a; --wash: rgba(255,255,255,0.06);
+  --note-bg: #2a2410; --note-line: #fbb315;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--page); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 20px 20px 48px; }
+header.top { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+h1 { font-size: 22px; margin: 0 0 4px; font-weight: 650; }
+.meta { color: var(--text2); margin: 0; font-size: 13px; }
+.meta a { color: inherit; }
+button, select, input { font: inherit; color: var(--text); }
+.btn, .tbl-btn, select, input[type=search] {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; cursor: pointer;
+}
+input[type=search] { cursor: text; min-width: 200px; }
+.btn:hover, .tbl-btn:hover { background: var(--wash); }
+:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+.notice { margin: 14px 0; padding: 10px 14px; background: var(--note-bg); border-left: 4px solid var(--note-line); border-radius: 4px; font-size: 13px; }
+.notice strong { font-weight: 650; }
+nav.tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--border); margin: 18px 0 16px; }
+nav.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; cursor: pointer; color: var(--text2); border-radius: 4px 4px 0 0; }
+nav.tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--s1); font-weight: 600; }
+nav.tabs button:hover { background: var(--wash); }
+section.tab[hidden] { display: none; }
+.lede { color: var(--text2); margin: 0 0 14px; max-width: 85ch; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.tile { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.tile .label { color: var(--text2); font-size: 12.5px; }
+.tile .value { font-size: 26px; font-weight: 650; line-height: 1.2; margin: 2px 0; }
+.tile .foot { color: var(--text2); font-size: 12px; }
+.filters { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin: 4px 0 14px; }
+.filters label { color: var(--text2); font-size: 13px; display: flex; gap: 6px; align-items: center; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+figure.card { margin: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px 16px; min-width: 0; }
+figure.card.span2 { grid-column: 1 / -1; }
+.card-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 10px; }
+.card-head h3 { margin: 0; font-size: 15px; font-weight: 650; }
+.sub { margin: 2px 0 0; color: var(--text2); font-size: 12.5px; max-width: 80ch; }
+.tbl-btn { font-size: 12px; padding: 3px 9px; flex: none; }
+.card-body { min-width: 0; }
+.card-body svg { display: block; overflow: hidden; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; color: var(--text2); font-size: 12.5px; margin: 0 0 8px; padding: 0; list-style: none; }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.legend .sw { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+/* ranked horizontal bars */
+.hb { display: grid; row-gap: 5px; }
+.hb-row { display: grid; grid-template-columns: var(--lw, 190px) minmax(0, 1fr); column-gap: 10px; align-items: center; border-radius: 4px; padding: 1px 0; }
+.hb-row:hover, .hb-row:focus-visible { background: var(--wash); }
+.hb-label { color: var(--text); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+.hb-cell { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.hb-bars { display: grid; row-gap: 2px; flex: 0 1 auto; }
+.hb-bar { height: 14px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--s1); }
+.hb-bar.thin { height: 8px; }
+.hb-val { color: var(--text2); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; }
+@media (max-width: 560px) { .hb-row { --lw: 120px !important; } }
+/* meter list */
+.meter-track { height: 8px; border-radius: 4px; background: var(--track); flex: 1 1 auto; min-width: 40px; overflow: hidden; }
+.meter-fill { height: 100%; background: var(--s1); border-radius: 4px; }
+/* tables */
+.tbl-scroll { max-height: 420px; overflow: auto; border: 1px solid var(--border); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+th, td { text-align: left; padding: 5px 10px; border-bottom: 1px solid var(--grid); vertical-align: middle; }
+th { position: sticky; top: 0; background: var(--surface); color: var(--text2); font-weight: 600; z-index: 1; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td a { color: inherit; text-decoration-color: var(--axis); }
+.seg { display: flex; gap: 2px; height: 8px; width: 140px; border-radius: 4px; overflow: hidden; }
+.seg span { height: 100%; min-width: 0; }
+/* svg text + marks */
+svg text { fill: var(--text2); font-size: 11.5px; font-family: inherit; }
+svg text.strong { fill: var(--text); font-weight: 600; }
+svg .gridline { stroke: var(--grid); stroke-width: 1; }
+svg .baseline { stroke: var(--axis); stroke-width: 1; }
+svg .ref { stroke: var(--text2); stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .halo { paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+/* tooltip */
+#tip { position: fixed; z-index: 20; pointer-events: none; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; box-shadow: 0 6px 20px rgba(0,0,0,.18); max-width: 300px; }
+#tip[hidden] { display: none; }
+.tip-title { color: var(--text2); margin-bottom: 4px; }
+.tip-row { display: flex; gap: 6px; align-items: baseline; }
+.tip-row strong { font-variant-numeric: tabular-nums; }
+.tip-row span.lbl { color: var(--text2); }
+.tip-key { width: 12px; height: 3px; border-radius: 2px; flex: none; align-self: center; }
+/* findings */
+.findings { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.findings li { border-left: 3px solid var(--axis); padding: 2px 0 2px 12px; }
+.findings b { font-weight: 650; }
+.findings p { margin: 2px 0 0; color: var(--text2); }
+.prose { max-width: 85ch; }
+.prose p, .prose li { color: var(--text2); }
+.prose code { background: var(--wash); padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+footer { color: var(--text2); font-size: 12px; margin-top: 28px; }
+</style>
+</head>
+<body class="viz-root">
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Epstein Records: investigative dashboards</h1>
+      <p class="meta" id="meta"></p>
+    </div>
+    <button class="btn" id="theme" type="button">Dark mode</button>
+  </header>
+
+  <div class="notice" role="note">
+    <strong>Read this first.</strong> A machine read all the data from scanned pages. No person reviewed it.
+    A name in a record is not evidence that the person did something wrong. The same name can refer to different persons.
+    Open the original page on the source site before you use a number.
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="Dashboards">
+    <button role="tab" aria-selected="true" data-tab="corpus" type="button">Corpus</button>
+    <button role="tab" aria-selected="false" data-tab="timeline" type="button">Timeline</button>
+    <button role="tab" aria-selected="false" data-tab="flights" type="button">Flights</button>
+    <button role="tab" aria-selected="false" data-tab="names" type="button">Names</button>
+    <button role="tab" aria-selected="false" data-tab="network" type="button">Email network</button>
+    <button role="tab" aria-selected="false" data-tab="quality" type="button">Data quality</button>
+  </nav>
+
+  <section class="tab" id="tab-corpus" role="tabpanel">
+    <p class="lede">The records come from the Department of Justice, the FBI Vault and the House Oversight Committee. This view shows how large each release is and what kinds of documents it contains.</p>
+    <div class="tiles" id="corpus-tiles"></div>
+    <div class="grid" id="corpus-grid"></div>
+  </section>
+
+  <section class="tab" id="tab-timeline" role="tabpanel" hidden>
+    <p class="lede">Each document has one date: the Sent date of an email, or the date that is written most often in the document. These dates are approximate.</p>
+    <div class="tiles" id="time-tiles"></div>
+    <div class="filters">
+      <label>Period
+        <select id="time-range">
+          <option value="1990-2026">All years (1990-2026)</option>
+          <option value="1990-2008">1990-2008</option>
+          <option value="2009-2019" selected>2009-2019</option>
+          <option value="2020-2026">2020-2026</option>
+        </select>
+      </label>
+    </div>
+    <div class="grid" id="time-grid"></div>
+  </section>
+
+  <section class="tab" id="tab-flights" role="tabpanel" hidden>
+    <p class="lede">A machine read flight legs from three sources: a handwritten pilot logbook (1991-2006), routes written in other records, and customs travel lists. Passengers are not read. One leg can appear in many documents, so a row count is not a flight count.</p>
+    <div class="filters">
+      <label>Source
+        <select id="fl-source"></select>
+      </label>
+      <label>Map area
+        <select id="fl-view">
+          <option value="na">North Atlantic</option>
+          <option value="world">World</option>
+        </select>
+      </label>
+    </div>
+    <div class="tiles" id="fl-tiles"></div>
+    <div class="grid" id="fl-grid"></div>
+  </section>
+
+  <section class="tab" id="tab-names" role="tabpanel" hidden>
+    <p class="lede">These are the names that occur in the most documents. The count shows how often a name was written, mostly in email headers. It shows nothing about what a person or an organisation did. Select a name to open its page on the source site.</p>
+    <div class="filters">
+      <label>Kind
+        <select id="nm-kind">
+          <option value="person">Persons</option>
+          <option value="organization">Organisations</option>
+          <option value="place">Places</option>
+        </select>
+      </label>
+      <label>Find <input type="search" id="nm-q" placeholder="Part of a name" autocomplete="off"></label>
+    </div>
+    <div class="grid" id="nm-grid"></div>
+  </section>
+
+  <section class="tab" id="tab-network" role="tabpanel" hidden>
+    <p class="lede">The network links two names when one name sent an email to the other name. The links come from email headers that a machine read. A link shows correspondence only. Most of the high counts belong to staff, accountants and lawyers.</p>
+    <div class="tiles" id="net-tiles"></div>
+    <div class="grid" id="net-grid"></div>
+  </section>
+
+  <section class="tab" id="tab-quality" role="tabpanel" hidden>
+    <p class="lede">These checks show how far you can trust the numbers. Use them to set the limits of a conclusion.</p>
+    <div class="tiles" id="q-tiles"></div>
+    <div class="grid" id="q-grid"></div>
+  </section>
+
+  <footer id="foot"></footer>
+</div>
+<div id="tip" role="status" hidden></div>
+
+<script>
+const D = /*__DATA__*/null;
+
+/* ---------- helpers ---------- */
+const $ = (sel, p = document) => p.querySelector(sel);
+function h(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null) continue;
+    if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else e.setAttribute(k, v);
+  }
+  for (const c of kids) if (c != null) e.append(c);
+  return e;
+}
+const NS = 'http://www.w3.org/2000/svg';
+function s(tag, attrs = {}, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) { if (k === 'text') e.textContent = v; else e.setAttribute(k, v); }
+  if (parent) parent.append(e);
+  return e;
+}
+const fmt = n => Number(n).toLocaleString('en-US');
+const pct = (a, b, d = 1) => (b ? (100 * a / b).toFixed(d) : '0') + '%';
+function compact(n) {
+  if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e7 ? 1 : 2).replace(/\.?0+$/, '') + 'M';
+  if (n >= 1e4) return (n / 1e3).toFixed(n >= 1e5 ? 0 : 1).replace(/\.0$/, '') + 'K';
+  return fmt(n);
+}
+function niceTicks(max, n = 4) {
+  if (!(max > 0)) return [0, 1];
+  const raw = max / n, p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].find(m => m * p >= raw) * p;
+  const out = [];
+  for (let v = 0; ; v += step) { out.push(Math.round(v * 1e6) / 1e6); if (v >= max) break; }
+  return out;
+}
+const tickFmt = (v, max) => max >= 1e4 ? (v === 0 ? '0' : compact(v)) : fmt(v);
+
+/* ---------- tooltip ---------- */
+const tip = $('#tip');
+function showTip(x, y, title, rows) {
+  tip.replaceChildren();
+  if (title) tip.append(h('div', { class: 'tip-title', text: title }));
+  for (const r of rows) {
+    const row = h('div', { class: 'tip-row' });
+    if (r.key) row.append(h('span', { class: 'tip-key', style: `background:var(${r.key})` }));
+    row.append(h('strong', { text: r.value }), h('span', { class: 'lbl', text: r.label }));
+    tip.append(row);
+  }
+  tip.hidden = false;
+  const b = tip.getBoundingClientRect();
+  let left = x + 14, top = y + 14;
+  if (left + b.width > innerWidth - 8) left = Math.max(8, x - b.width - 14);
+  if (top + b.height > innerHeight - 8) top = Math.max(8, y - b.height - 14);
+  tip.style.left = left + 'px'; tip.style.top = top + 'px';
+}
+const hideTip = () => { tip.hidden = true; };
+function bindTip(el, get) {
+  el.addEventListener('pointermove', e => { const c = get(e); if (c) showTip(e.clientX, e.clientY, c.title, c.rows); });
+  el.addEventListener('pointerleave', hideTip);
+  el.addEventListener('focus', () => { const b = el.getBoundingClientRect(), c = get(null); if (c) showTip(b.left + b.width / 2, b.top + b.height / 2, c.title, c.rows); });
+  el.addEventListener('blur', hideTip);
+}
+
+/* ---------- card, table, legend, tiles ---------- */
+function makeTable(cols, rows) {
+  const t = h('table'), hr = h('tr');
+  for (const c of cols) hr.append(h('th', { class: c.num ? 'num' : null, scope: 'col', text: c.label }));
+  t.append(h('thead', {}, hr));
+  const tb = h('tbody');
+  for (const r of rows) {
+    const tr = h('tr');
+    r.forEach((v, i) => tr.append(h('td', { class: cols[i].num ? 'num' : null, text: typeof v === 'number' ? fmt(v) : (v ?? '') })));
+    tb.append(tr);
+  }
+  t.append(tb);
+  return h('div', { class: 'tbl-scroll', tabindex: '0' }, t);
+}
+function card(parent, { title, sub, span }) {
+  const fig = h('figure', { class: 'card' + (span ? ' span2' : '') });
+  const subEl = h('p', { class: 'sub', text: sub || '' });
+  const btn = h('button', { class: 'tbl-btn', type: 'button', 'aria-pressed': 'false', text: 'Table' });
+  const body = h('div', { class: 'card-body' }), tbl = h('div', { class: 'card-table', hidden: '' });
+  fig.append(h('div', { class: 'card-head' }, h('div', {}, h('h3', { text: title }), subEl), btn), body, tbl);
+  parent.append(fig);
+  btn.addEventListener('click', () => {
+    const on = tbl.hidden;
+    tbl.hidden = !on; body.hidden = on;
+    btn.setAttribute('aria-pressed', String(on)); btn.textContent = on ? 'Chart' : 'Table';
+  });
+  return {
+    fig, body, btn,
+    setSub: t => { subEl.textContent = t; },
+    setTable: (cols, rows) => tbl.replaceChildren(makeTable(cols, rows)),
+    setTableNode: node => tbl.replaceChildren(node),
+  };
+}
+function legend(items) {
+  const ul = h('ul', { class: 'legend' });
+  for (const it of items) ul.append(h('li', {}, h('span', { class: 'sw', style: `background:var(${it.key})` }), h('span', { text: it.label })));
+  return ul;
+}
+function tiles(parent, items) {
+  parent.replaceChildren();
+  for (const it of items) parent.append(h('div', { class: 'tile' },
+    h('div', { class: 'label', text: it.label }), h('div', { class: 'value', text: it.value }), h('div', { class: 'foot', text: it.foot || '' })));
+}
+function responsive(body, draw) {
+  const ro = new ResizeObserver(() => {
+    const w = Math.floor(body.clientWidth);
+    if (w > 0 && w !== body._w) { body._w = w; draw(w); }
+  });
+  ro.observe(body);
+  body._redraw = () => { if (body._w) draw(body._w); };
+}
+
+/* ---------- ranked horizontal bars (one or two series per row) ---------- */
+function hbar(body, rows, { labelW = 190, valueFmt = fmt, series = null, head = null } = {}) {
+  body.replaceChildren();
+  if (head) body.append(head);
+  if (!rows.length) { body.append(h('p', { class: 'sub', text: 'No rows for this selection.' })); return; }
+  const max = Math.max(...rows.map(r => series ? Math.max(...r.values) : r.value), 1);
+  const wrap = h('div', { class: 'hb', style: `--lw:${labelW}px` });
+  for (const r of rows) {
+    const row = h('div', { class: 'hb-row', tabindex: '0' });
+    row.append(h('div', { class: 'hb-label', text: r.label, title: r.label }));
+    const bars = h('div', { class: 'hb-bars' });
+    const vals = series ? r.values : [r.value];
+    const widest = Math.max(...vals);
+    bars.style.width = `calc((100% - 70px) * ${(widest / max).toFixed(4)})`;
+    bars.style.minWidth = '2px';
+    vals.forEach((v, i) => {
+      const bar = h('div', { class: 'hb-bar' + (series ? ' thin' : '') });
+      bar.style.width = widest ? (100 * v / widest).toFixed(2) + '%' : '0';
+      if (series) bar.style.background = `var(${series[i].key})`;
+      bars.append(bar);
+    });
+    const text = series ? vals.map(valueFmt).join(' / ') : valueFmt(r.value);
+    row.append(h('div', { class: 'hb-cell' }, bars, h('span', { class: 'hb-val', text })));
+    bindTip(row, () => ({ title: r.tipTitle || r.label, rows: r.tip }));
+    wrap.append(row);
+  }
+  body.append(wrap);
+}
+
+/* ---------- line chart with crosshair ---------- */
+function lineChart(body, getData) {
+  responsive(body, w => {
+    const { pts, xTick, refs = [], unit } = getData();
+    body.replaceChildren();
+    const H = 270, m = { l: 46, r: 14, t: 18, b: 26 }, pw = w - m.l - m.r, ph = H - m.t - m.b;
+    const svg = s('svg', { width: w, height: H, viewBox: `0 0 ${w} ${H}`, role: 'img', 'aria-label': unit + ' over time. Use the Table button for the values.' }, body);
+    if (!pts.length) return;
+    const ticks = niceTicks(Math.max(...pts.map(p => p.v))), ymax = ticks[ticks.length - 1];
+    const X = i => m.l + (pts.length > 1 ? i * pw / (pts.length - 1) : pw / 2), Y = v => m.t + ph - v / ymax * ph;
+    for (const t of ticks) {
+      s('line', { class: t ? 'gridline' : 'baseline', x1: m.l, x2: w - m.r, y1: Y(t), y2: Y(t) }, svg);
+      s('text', { x: m.l - 6, y: Y(t) + 4, 'text-anchor': 'end', text: tickFmt(t, ymax) }, svg);
+    }
+    let lastX = -1e9;
+    pts.forEach((p, i) => {
+      const lab = xTick(p.x, i);
+      if (lab && X(i) - lastX > 44) { s('text', { x: X(i), y: H - 8, 'text-anchor': 'middle', text: lab }, svg); lastX = X(i); }
+    });
+    const line = pts.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(p.v).toFixed(1)).join('');
+    s('path', { d: `${line}L${X(pts.length - 1)},${Y(0)}L${X(0)},${Y(0)}Z`, fill: 'var(--s1)', 'fill-opacity': .1 }, svg);
+    for (const r of refs) {
+      const i = pts.findIndex(p => p.x === r.x);
+      if (i < 0) continue;
+      s('line', { class: 'ref', x1: X(i), x2: X(i), y1: m.t - 4, y2: Y(0) }, svg);
+      const right = X(i) > w - 150;
+      s('text', { class: 'halo', x: X(i) + (right ? -6 : 6), y: m.t + 6, 'text-anchor': right ? 'end' : 'start', text: r.name }, svg);
+    }
+    s('path', { d: line, fill: 'none', stroke: 'var(--s1)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+    const iMax = pts.reduce((a, p, i) => p.v > pts[a].v ? i : a, 0);
+    s('circle', { cx: X(iMax), cy: Y(pts[iMax].v), r: 4, fill: 'var(--s1)', stroke: 'var(--surface)', 'stroke-width': 2 }, svg);
+    const endSide = X(iMax) > w - 130;
+    s('text', { class: 'strong halo', x: X(iMax), y: Math.max(12, Y(pts[iMax].v) - 10), 'text-anchor': X(iMax) < m.l + 50 ? 'start' : (endSide ? 'end' : 'middle'), text: `${pts[iMax].name}: ${compact(pts[iMax].v)}` }, svg);
+    const cross = s('line', { class: 'baseline', y1: m.t, y2: Y(0), visibility: 'hidden' }, svg);
+    const dot = s('circle', { r: 4, fill: 'var(--s1)', stroke: 'var(--surface)', 'stroke-width': 2, visibility: 'hidden' }, svg);
+    const hit = s('rect', { x: m.l, y: m.t, width: pw, height: ph, fill: 'transparent', tabindex: 0, 'aria-label': 'Chart area. Use the left and right arrow keys to read the values.' }, svg);
+    let cur = iMax;
+    const at = i => {
+      cur = Math.max(0, Math.min(pts.length - 1, i));
+      const x = X(cur), y = Y(pts[cur].v), b = svg.getBoundingClientRect();
+      cross.setAttribute('x1', x); cross.setAttribute('x2', x); cross.setAttribute('visibility', 'visible');
+      dot.setAttribute('cx', x); dot.setAttribute('cy', y); dot.setAttribute('visibility', 'visible');
+      showTip(b.left + x, b.top + y, pts[cur].name, [{ value: fmt(pts[cur].v), label: unit, key: '--s1' }]);
+    };
+    const off = () => { cross.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); hideTip(); };
+    hit.addEventListener('pointermove', e => { const b = svg.getBoundingClientRect(); at(Math.round((e.clientX - b.left - m.l) / pw * (pts.length - 1))); });
+    hit.addEventListener('pointerleave', off);
+    hit.addEventListener('focus', () => at(cur));
+    hit.addEventListener('blur', off);
+    hit.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { at(cur + 1); e.preventDefault(); } if (e.key === 'ArrowLeft') { at(cur - 1); e.preventDefault(); } });
+  });
+}
+
+/* ---------- stacked columns ---------- */
+function stackedCols(body, getData) {
+  responsive(body, w => {
+    const { cats, series, unit } = getData();
+    body.replaceChildren(legend(series.map(x => ({ label: x.name, key: x.key }))));
+    const H = 270, m = { l: 46, r: 8, t: 10, b: 26 }, pw = w - m.l - m.r, ph = H - m.t - m.b;
+    const svg = s('svg', { width: w, height: H, viewBox: `0 0 ${w} ${H}`, role: 'img', 'aria-label': unit + ' per year by source. Use the Table button for the values.' }, body);
+    const totals = cats.map((_, i) => series.reduce((a, x) => a + x.values[i], 0));
+    const ticks = niceTicks(Math.max(...totals, 1)), ymax = ticks[ticks.length - 1];
+    const Y = v => m.t + ph - v / ymax * ph, band = pw / cats.length, bw = Math.max(3, Math.min(24, band - 3));
+    for (const t of ticks) {
+      s('line', { class: t ? 'gridline' : 'baseline', x1: m.l, x2: w - m.r, y1: Y(t), y2: Y(t) }, svg);
+      s('text', { x: m.l - 6, y: Y(t) + 4, 'text-anchor': 'end', text: tickFmt(t, ymax) }, svg);
+    }
+    const every = Math.ceil(38 / band);
+    cats.forEach((c, i) => {
+      const x = m.l + i * band + (band - bw) / 2;
+      let acc = 0;
+      const live = series.map((x, k) => k).filter(k => series[k].values[i] > 0);
+      live.forEach((k, j) => {
+        const v = series[k].values[i], y1 = Y(acc + v), y0 = Y(acc);
+        acc += v;
+        const top = j === live.length - 1;
+        let hh = y0 - y1;
+        const gap = !top && hh > 4 ? 2 : 0;
+        const y = y1 + gap; hh -= gap;
+        if (top) {
+          const r = Math.min(4, hh, bw / 2);
+          s('path', { d: `M${x},${y + hh}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${y + hh}Z`, fill: `var(${series[k].key})` }, svg);
+        } else s('rect', { x, y, width: bw, height: Math.max(0, hh), fill: `var(${series[k].key})` }, svg);
+      });
+      if (i % every === 0) s('text', { x: m.l + i * band + band / 2, y: H - 8, 'text-anchor': 'middle', text: c }, svg);
+      const hit = s('rect', { x: m.l + i * band, y: m.t, width: band, height: ph, fill: 'transparent', tabindex: 0, 'aria-label': `${c}: ${fmt(totals[i])} ${unit}` }, svg);
+      bindTip(hit, () => ({ title: String(c), rows: [...series.map(x => ({ value: fmt(x.values[i]), label: x.name, key: x.key })), ...(series.length > 1 ? [{ value: fmt(totals[i]), label: 'Total' }] : [])] }));
+    });
+  });
+}
+
+/* ---------- meta, theme, tabs ---------- */
+(function () {
+  const m = D.meta, p = $('#meta');
+  p.append('Source: ', h('a', { href: m.source, target: '_blank', rel: 'noopener noreferrer', text: 'epsteinnetwork.org' }),
+    ` · site data release ${m.release_id} (built ${m.built_utc.slice(0, 10)}) · scraped ${m.scraped} · review state: machine-read, not reviewed`);
+  $('#foot').textContent = 'This page is an independent analysis of the public summary data of epsteinnetwork.org. It has no connection with the source site. The basemap is Natural Earth (public domain).';
+  const root = document.documentElement, btn = $('#theme');
+  const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  const label = () => { btn.textContent = isDark() ? 'Light mode' : 'Dark mode'; };
+  btn.addEventListener('click', () => { root.dataset.theme = isDark() ? 'light' : 'dark'; label(); });
+  label();
+  const tabs = [...document.querySelectorAll('nav.tabs button')];
+  for (const b of tabs) b.addEventListener('click', () => {
+    for (const o of tabs) { const on = o === b; o.setAttribute('aria-selected', String(on)); $('#tab-' + o.dataset.tab).hidden = !on; }
+  });
+})();
+
+/* ---------- 1. corpus ---------- */
+(function () {
+  const c = D.corpus;
+  tiles($('#corpus-tiles'), [
+    { label: 'Documents in the releases', value: compact(c.in_documents), foot: fmt(c.in_documents) + ' documents' },
+    { label: 'Documents with text', value: pct(c.documents, c.in_documents), foot: fmt(c.documents) + ' documents processed' },
+    { label: 'Pages in the releases', value: compact(c.in_pages), foot: pct(c.text_pages, c.in_pages) + ' have text' },
+    { label: 'Different emails', value: compact(c.emails_distinct), foot: 'Identical copies are counted one time' },
+    { label: 'Different names', value: compact(c.names), foot: 'Names as written, not verified identities' },
+  ]);
+  const g = $('#corpus-grid');
+  const rel = [...D.releases].sort((a, b) => b.docs - a.docs);
+  const c1 = card(g, { title: 'Processed documents by release', sub: 'Three DOJ data sets hold 96% of the documents.' });
+  hbar(c1.body, rel.map(r => ({ label: r.label, value: r.docs, tip: [
+    { value: fmt(r.docs), label: 'documents processed' }, { value: fmt(r.in_docs), label: 'documents in the release' },
+    { value: pct(r.docs, r.in_docs), label: 'coverage' }, { value: fmt(r.pages), label: 'pages' }, { value: fmt(r.emails), label: 'emails' }] })), { labelW: 230 });
+  c1.setTable([{ label: 'Release' }, { label: 'Processed documents', num: 1 }, { label: 'Documents in the release', num: 1 }, { label: 'Pages', num: 1 }, { label: 'Emails', num: 1 }],
+    rel.map(r => [r.label, r.docs, r.in_docs, r.pages, r.emails]));
+  const tot = D.cats.reduce((a, x) => a + x.docs, 0);
+  const c2 = card(g, { title: 'Documents by category', sub: `Email is ${pct(D.cats[0].docs, tot, 0)} of all documents.` });
+  hbar(c2.body, D.cats.map(x => ({ label: x.label, value: x.docs, tip: [{ value: fmt(x.docs), label: 'documents' }, { value: pct(x.docs, tot), label: 'of all documents' }] })), { labelW: 90 });
+  c2.setTable([{ label: 'Category' }, { label: 'Documents', num: 1 }], D.cats.map(x => [x.label, x.docs]));
+  const tm = D.types_meta;
+  const c3 = card(g, { title: 'Largest document types outside email', span: 1,
+    sub: `${fmt(tm.non_email_docs)} documents are not email. The site sorts them into ${tm.total_types} types. The 20 largest types are shown.` });
+  hbar(c3.body, D.types.map(x => ({ label: x.label, value: x.docs, tip: [{ value: fmt(x.docs), label: 'documents' }, { value: pct(x.docs, tm.non_email_docs), label: 'of documents outside email' }] })), { labelW: 200 });
+  c3.setTable([{ label: 'Document type' }, { label: 'Documents', num: 1 }], D.types.map(x => [x.label, x.docs]));
+  c3.fig.classList.add('span2');
+})();
+
+/* ---------- 2. timeline ---------- */
+(function () {
+  const peak = D.years.reduce((a, y) => y[1] > a[1] ? y : a), q = D.quality, c = D.corpus;
+  tiles($('#time-tiles'), [
+    { label: 'Year with the most documents', value: String(peak[0]), foot: fmt(peak[1]) + ' documents' },
+    { label: 'Documents with a date', value: pct(q.docs_with_date, c.documents), foot: fmt(c.documents - q.docs_with_date) + ' documents have no usable date' },
+    { label: 'Emails without a Sent date', value: pct(q.undated_emails, c.emails_distinct), foot: fmt(q.undated_emails) + ' emails' },
+  ]);
+  const sel = $('#time-range'), g = $('#time-grid');
+  const range = () => sel.value.split('-').map(Number);
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const byMonth = new Map(D.email_months);
+  const yearPts = () => { const [a, b] = range(); return D.years.filter(y => y[0] >= a && y[0] <= b).map(y => ({ x: y[0], v: y[1], name: String(y[0]) })); };
+  const monthPts = () => {
+    const [a, b] = range(), out = [];
+    for (let y = a; y <= b; y++) for (let mo = 1; mo <= 12; mo++) {
+      const k = `${y}-${String(mo).padStart(2, '0')}`;
+      out.push({ x: k, v: byMonth.get(k) || 0, name: `${MON[mo - 1]} ${y}` });
+    }
+    while (out.length && out[out.length - 1].v === 0) out.pop();
+    return out;
+  };
+  const c1 = card(g, { title: 'Documents per year', sub: 'All document types.', span: 1 });
+  const c2 = card(g, { title: 'Emails per month', sub: 'Different emails by Sent date. The dashed lines are public events that the analyst added: the plea in Florida and the federal arrest.', span: 1 });
+  c1.fig.classList.add('span2'); c2.fig.classList.add('span2');
+  lineChart(c1.body, () => ({ pts: yearPts(), unit: 'documents', xTick: x => String(x) }));
+  lineChart(c2.body, () => ({ pts: monthPts(), unit: 'emails', xTick: x => x.endsWith('-01') ? x.slice(0, 4) : '',
+    refs: [{ x: '2008-06', name: 'Plea, Jun 2008' }, { x: '2019-07', name: 'Arrest, Jul 2019' }] }));
+  const update = () => {
+    c1.setTable([{ label: 'Year' }, { label: 'Documents', num: 1 }], yearPts().map(p => [p.name, p.v]));
+    c2.setTable([{ label: 'Month' }, { label: 'Emails', num: 1 }], monthPts().map(p => [p.name, p.v]));
+    c1.body._redraw && c1.body._redraw(); c2.body._redraw && c2.body._redraw();
+  };
+  sel.addEventListener('change', update); update();
+})();
+
+/* ---------- 3. flights ---------- */
+(function () {
+  const F = D.flights, A = D.airports, KEYS = ['--s1', '--s2', '--s3'];
+  const sel = $('#fl-source'), view = $('#fl-view'), g = $('#fl-grid');
+  sel.append(h('option', { value: '-1', text: 'All sources' }));
+  F.sources.forEach((x, i) => sel.append(h('option', { value: String(i), text: x })));
+  const legs = () => { const k = +sel.value; return k < 0 ? F.legs : F.legs.filter(l => l[4] === k); };
+  const apName = c => (A[c] && A[c].name) || c;
+
+  const cYear = card(g, { title: 'Leg rows per year by source', sub: '', span: 1 });
+  const cMap = card(g, { title: 'Routes and airports', sub: '', span: 1 });
+  const cAp = card(g, { title: 'Airports with the most leg rows', sub: 'A leg counts one time for each end.' });
+  const cRt = card(g, { title: 'Routes with the most leg rows', sub: 'The two directions are counted together.' });
+  const cAc = card(g, { title: 'Aircraft', sub: 'The tail number is the number written nearest to the route. The eight most frequent numbers are shown.', span: 1 });
+  cYear.fig.classList.add('span2'); cMap.fig.classList.add('span2'); cAc.fig.classList.add('span2');
+
+  let agg = null;
+  function compute() {
+    const L = legs(), dated = L.filter(l => l[0]);
+    const years = [...new Set(F.legs.filter(l => l[0]).map(l => +l[0].slice(0, 4)))].sort();
+    const cats = []; for (let y = years[0]; y <= years[years.length - 1]; y++) cats.push(y);
+    const active = +sel.value < 0 ? F.sources.map((_, i) => i) : [+sel.value];
+    const series = active.map(i => ({ name: F.sources[i], key: KEYS[i], values: cats.map(() => 0) }));
+    for (const l of dated) series[active.indexOf(l[4])].values[+l[0].slice(0, 4) - cats[0]]++;
+    const ap = new Map(), rt = new Map(), ac = new Map();
+    for (const l of L) {
+      ap.set(l[1], (ap.get(l[1]) || 0) + 1); ap.set(l[2], (ap.get(l[2]) || 0) + 1);
+      const k = l[1] < l[2] ? l[1] + ' ' + l[2] : l[2] + ' ' + l[1];
+      rt.set(k, (rt.get(k) || 0) + 1);
+      const a = l[3] < 0 ? 'No tail number read' : F.aircraft[l[3]];
+      ac.set(a, (ac.get(a) || 0) + 1);
+    }
+    const sort = m => [...m].sort((a, b) => b[1] - a[1]);
+    agg = { L, dated, cats, series, ap: sort(ap), rt: sort(rt), ac: sort(ac), distinct: new Set(dated.map(l => l[0] + l[1] + l[2])).size };
+  }
+  function render() {
+    compute();
+    const { L, dated, ap, rt, ac, distinct, cats, series } = agg;
+    tiles($('#fl-tiles'), [
+      { label: 'Leg rows', value: fmt(L.length), foot: 'One row for each time a leg is written' },
+      { label: 'Different date and route pairs', value: fmt(distinct), foot: dated.length ? pct(dated.length - distinct, dated.length, 0) + ' of dated rows repeat a pair' : '' },
+      { label: 'Rows without a date', value: pct(L.length - dated.length, L.length, 0), foot: fmt(L.length - dated.length) + ' rows' },
+      { label: 'Airports', value: fmt(ap.length), foot: 'Codes as written in the records' },
+    ]);
+    cYear.setSub(`${fmt(dated.length)} dated rows. Rows without a date are not shown. The logbook ends in 2006 and the email records start in 2009, so 2006-2008 is almost empty.`);
+    cYear.setTable([{ label: 'Year' }, ...series.map(x => ({ label: x.name, num: 1 }))], cats.map((y, i) => [String(y), ...series.map(x => x.values[i])]));
+    cYear.body._redraw && cYear.body._redraw();
+    hbar(cAp.body, ap.slice(0, 15).map(([c, n]) => ({ label: `${apName(c)} (${c})`, value: n, tip: [{ value: fmt(n), label: 'leg rows' }, { value: pct(n, L.length), label: 'of all leg rows' }] })), { labelW: 230 });
+    cAp.setTable([{ label: 'Code' }, { label: 'Airport' }, { label: 'Leg rows', num: 1 }], ap.map(([c, n]) => [c, apName(c), n]));
+    const rl = k => k.split(' ').join(' - ');
+    hbar(cRt.body, rt.slice(0, 15).map(([k, n]) => ({ label: rl(k), value: n, tipTitle: k.split(' ').map(apName).join(' - '), tip: [{ value: fmt(n), label: 'leg rows' }] })), { labelW: 100 });
+    cRt.setTable([{ label: 'Route' }, { label: 'Airports' }, { label: 'Leg rows', num: 1 }], rt.slice(0, 200).map(([k, n]) => [rl(k), k.split(' ').map(apName).join(' - '), n]));
+    const noTail = ac.find(x => x[0] === 'No tail number read'), tails = ac.filter(x => x[0] !== 'No tail number read').slice(0, 8);
+    hbar(cAc.body, [...tails, ...(noTail ? [noTail] : [])].map(([a, n]) => ({ label: a, value: n, tip: [{ value: fmt(n), label: 'leg rows' }, { value: pct(n, L.length), label: 'of all leg rows' }] })), { labelW: 150 });
+    cAc.setTable([{ label: 'Aircraft' }, { label: 'Leg rows', num: 1 }], ac.map(([a, n]) => [a, n]));
+    const un = F.unmapped.length;
+    cMap.setSub(`Line weight shows the number of leg rows on a route. Dot size shows the number of leg rows at an airport. ${un} airport codes have no coordinates and are not shown. The analyst added the coordinates of ${F.added_coords.join(', ')}.`);
+    cMap.setTable([{ label: 'Route' }, { label: 'Leg rows', num: 1 }], rt.slice(0, 200).map(([k, n]) => [k.split(' ').map(apName).join(' - '), n]));
+    cMap.body._redraw && cMap.body._redraw();
+  }
+  stackedCols(cYear.body, () => ({ cats: agg.cats, series: agg.series, unit: 'leg rows' }));
+
+  const VIEWS = { world: [-170, 180, -52, 73], na: [-128, 22, 4, 58] };
+  responsive(cMap.body, w => {
+    cMap.body.replaceChildren();
+    const [lo0, lo1, la0, la1] = VIEWS[view.value], k = w / (lo1 - lo0), H = Math.round((la1 - la0) * k);
+    const X = lon => (lon - lo0) * k, Y = lat => (la1 - lat) * k;
+    const svg = s('svg', { width: w, height: H, viewBox: `0 0 ${w} ${H}`, role: 'img', 'aria-label': 'Map of flight routes. Use the Table button for the values.' }, cMap.body);
+    let d = '';
+    for (const ring of D.land) d += 'M' + ring.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join('L') + 'Z';
+    s('path', { d, fill: 'var(--land)' }, svg);
+    const routes = agg.rt.filter(([key]) => { const [a, b] = key.split(' '); return A[a].xy && A[b].xy; });
+    const rmax = Math.max(...routes.map(r => r[1]), 2);
+    for (const [key, n] of [...routes].reverse()) {
+      const [a, b] = key.split(' ').map(c => A[c].xy), t = Math.log(n + 1) / Math.log(rmax + 1);
+      const at = { stroke: 'var(--s1)', 'stroke-opacity': (0.10 + 0.6 * t).toFixed(2), 'stroke-width': (0.6 + 2.4 * t).toFixed(2), 'stroke-linecap': 'round' };
+      if (Math.abs(a[0] - b[0]) > 180) {
+        const sh = a[0] < b[0] ? 360 : -360;
+        s('line', { ...at, x1: X(a[0]), y1: Y(a[1]), x2: X(b[0] - sh), y2: Y(b[1]) }, svg);
+        s('line', { ...at, x1: X(a[0] + sh), y1: Y(a[1]), x2: X(b[0]), y2: Y(b[1]) }, svg);
+      } else s('line', { ...at, x1: X(a[0]), y1: Y(a[1]), x2: X(b[0]), y2: Y(b[1]) }, svg);
+    }
+    const aps = agg.ap.filter(([c]) => A[c].xy), amax = Math.max(...aps.map(a => a[1]), 1);
+    const R = n => 3 + 12 * Math.sqrt(n / amax);
+    for (const [c, n] of aps) s('circle', { cx: X(A[c].xy[0]), cy: Y(A[c].xy[1]), r: R(n), fill: 'var(--s1)', 'fill-opacity': .85, stroke: 'var(--surface)', 'stroke-width': 2 }, svg);
+    for (const [c, n] of aps.slice(0, 4)) s('text', { class: 'strong halo', x: X(A[c].xy[0]) + R(n) + 5, y: Y(A[c].xy[1]) + 4, text: c }, svg);
+    for (const [c, n] of aps) {
+      const hit = s('circle', { cx: X(A[c].xy[0]), cy: Y(A[c].xy[1]), r: Math.max(R(n), 12), fill: 'transparent', tabindex: 0, 'aria-label': `${apName(c)}: ${fmt(n)} leg rows` }, svg);
+      bindTip(hit, () => ({ title: `${apName(c)} (${c})`, rows: [{ value: fmt(n), label: 'leg rows', key: '--s1' }] }));
+    }
+  });
+  sel.addEventListener('change', render);
+  view.addEventListener('change', () => cMap.body._redraw && cMap.body._redraw());
+  render();
+})();
+
+/* ---------- 4. names ---------- */
+(function () {
+  const kind = $('#nm-kind'), q = $('#nm-q'), g = $('#nm-grid');
+  const PARTS = [['Email', '--s1'], ['Financial', '--s2'], ['Court', '--s3'], ['Travel', '--s4'], ['Other', '--s5']];
+  const KIND = { person: 'Person', organization: 'Organisation', place: 'Place' };
+  const cBar = card(g, { title: 'Names in the most documents', sub: '', span: 1 });
+  const cTbl = card(g, { title: 'Name list', sub: 'The bar shows the kinds of documents that contain the name.', span: 1 });
+  cBar.fig.classList.add('span2'); cTbl.fig.classList.add('span2'); cTbl.btn.hidden = true;
+  const href = id => `${D.meta.source}/n/${id}.html`;
+  function render() {
+    const needle = q.value.trim().toLowerCase(), caps = D.names_meta.caps;
+    const rows = D.names.filter(n => n.kind === kind.value && (!needle || n.name.toLowerCase().includes(needle)));
+    cBar.setSub(`Number of document families (a document and its copies count one time). The list is limited to the first ${caps[kind.value]} ${KIND[kind.value].toLowerCase()} names, because lower ranks have more reading errors.`);
+    hbar(cBar.body, rows.slice(0, 15).map(n => ({ label: n.name, value: n.fam, tip: [{ value: fmt(n.fam), label: 'document families' }, { value: String(n.peak), label: 'year with the most documents' }] })), { labelW: 220 });
+    cBar.setTable([{ label: 'Name' }, { label: 'Document families', num: 1 }, { label: 'Peak year', num: 1 }], rows.map(n => [n.name, n.fam, String(n.peak)]));
+    const t = h('table'), hr = h('tr');
+    for (const [lab, num] of [['Rank', 1], ['Name', 0], ['Kind', 0], ['Document families', 1], ['Peak year', 1], ['Document mix', 0], ['Email share', 1]])
+      hr.append(h('th', { class: num ? 'num' : null, scope: 'col', text: lab }));
+    t.append(h('thead', {}, hr));
+    const tb = h('tbody');
+    rows.forEach((n, i) => {
+      const sum = n.mix.reduce((a, b) => a + b, 0) || 1;
+      const seg = h('div', { class: 'seg', tabindex: '0', role: 'img', 'aria-label': PARTS.map((p, k) => `${p[0]} ${pct(n.mix[k], sum, 0)}`).join(', ') });
+      n.mix.forEach((v, k) => { if (v > 0) { const sp = h('span'); sp.style.flex = `${v} 0 0`; sp.style.background = `var(${PARTS[k][1]})`; seg.append(sp); } });
+      bindTip(seg, () => ({ title: n.name, rows: PARTS.map((p, k) => ({ value: pct(n.mix[k], sum), label: `${p[0]} (${fmt(n.mix[k])})`, key: p[1] })) }));
+      tb.append(h('tr', {},
+        h('td', { class: 'num', text: String(i + 1) }),
+        h('td', {}, h('a', { href: href(n.id), target: '_blank', rel: 'noopener noreferrer', text: n.name })),
+        h('td', { text: KIND[n.kind] }), h('td', { class: 'num', text: fmt(n.fam) }), h('td', { class: 'num', text: String(n.peak) }),
+        h('td', {}, seg), h('td', { class: 'num', text: pct(n.mix[0], sum, 0) })));
+    });
+    t.append(tb);
+    cTbl.body.replaceChildren(legend(PARTS.map(p => ({ label: p[0], key: p[1] }))), rows.length ? h('div', { class: 'tbl-scroll', tabindex: '0' }, t) : h('p', { class: 'sub', text: 'No names for this selection.' }));
+  }
+  kind.addEventListener('change', render); q.addEventListener('input', render); render();
+})();
+
+/* ---------- 5. email network ---------- */
+(function () {
+  const N = D.net, st = N.stats, g = $('#net-grid');
+  tiles($('#net-tiles'), [
+    { label: 'Names in the network', value: fmt(st.nodes), foot: 'Senders and recipients in email headers' },
+    { label: 'Links between two names', value: fmt(st.edges), foot: fmt(st.weight) + ' emails are counted on the links' },
+    { label: 'Emails on links with the central name', value: pct(st.centre_weight, st.weight, 0), foot: `${fmt(st.centre_degree)} names have a link with ${N.nodes[0].name}` },
+    { label: 'Names with one link only', value: pct(st.degree_one, st.nodes, 0), foot: fmt(st.degree_one) + ' names' },
+  ]);
+  const SER = [{ name: 'Emails that the name sent to ' + N.nodes[0].name, key: '--s1' }, { name: 'Emails that ' + N.nodes[0].name + ' sent to the name', key: '--s2' }];
+  const c1 = card(g, { title: `Names that exchanged the most emails with ${N.nodes[0].name}`, span: 1,
+    sub: `${fmt(D.ego_meta.counterparts)} names have an email link with this name. The 15 names with the highest counts are shown. Cut names and names with redaction marks are left out.` });
+  c1.fig.classList.add('span2');
+  hbar(c1.body, D.ego.map(r => ({ label: r.name, values: [r.by, r.to], tip: [
+    { value: fmt(r.by), label: 'sent by the name', key: '--s1' }, { value: fmt(r.to), label: 'sent to the name', key: '--s2' },
+    { value: `${r.first || 'unknown'} to ${r.last || 'unknown'}`, label: 'first and last date' }] })), { labelW: 180, series: SER, head: legend(SER.map(x => ({ label: x.name, key: x.key }))) });
+  c1.setTable([{ label: 'Name' }, { label: 'Sent by the name', num: 1 }, { label: 'Sent to the name', num: 1 }, { label: 'First date' }, { label: 'Last date' }],
+    D.ego.map(r => [r.name, r.by, r.to, r.first, r.last]));
+
+  const c2 = card(g, { title: 'Email links between the most active names', span: 1,
+    sub: `The ${N.nodes.length - 1} names with the most emails on their links are on the circle. Line weight shows the number of emails. Move the pointer to a name to see its links. The machine read some names in two forms (for example "Richard Kahn" and "Rich Kahn").` });
+  c2.fig.classList.add('span2');
+  c2.setTable([{ label: 'Name' }, { label: 'Emails on all links', num: 1 }, { label: 'Links in the full network', num: 1 }, { label: 'Emails with the central name', num: 1 }],
+    N.nodes.map((n, i) => [n.name, n.w, n.deg, i ? (N.edges.find(e => (e[0] === 0 && e[1] === i) || (e[1] === 0 && e[0] === i)) || [0, 0, 0])[2] : '']));
+  responsive(c2.body, w => {
+    c2.body.replaceChildren();
+    const S = Math.min(w, 680), cx = w / 2, cy = S / 2, Rr = S / 2 - 118, n = N.nodes.length - 1;
+    const svg = s('svg', { width: w, height: S, viewBox: `0 0 ${w} ${S}`, role: 'img', 'aria-label': 'Network of email links. Use the Table button for the values.' }, c2.body);
+    const wmax = Math.max(...N.nodes.slice(1).map(x => x.w)), emax = Math.max(...N.edges.map(e => e[2]));
+    const P = N.nodes.map((nd, i) => {
+      if (!i) return { x: cx, y: cy, r: 13, a: 0 };
+      const a = -Math.PI / 2 + (i - 1) * 2 * Math.PI / n;
+      return { x: cx + Rr * Math.cos(a), y: cy + Rr * Math.sin(a), r: 4 + 8 * Math.sqrt(nd.w / wmax), a };
+    });
+    const eEls = N.edges.map(([a, b, c]) => {
+      const t = Math.log(c + 1) / Math.log(emax + 1), A = P[a], B = P[b];
+      const dd = (a === 0 || b === 0) ? `M${A.x},${A.y}L${B.x},${B.y}` : `M${A.x},${A.y}Q${cx},${cy} ${B.x},${B.y}`;
+      return s('path', { d: dd, fill: 'none', stroke: 'var(--s1)', 'stroke-opacity': (0.08 + 0.55 * t * t).toFixed(2), 'stroke-width': (0.6 + 3.4 * t * t).toFixed(2), 'stroke-linecap': 'round' }, svg);
+    });
+    const base = eEls.map(e => e.getAttribute('stroke-opacity'));
+    const focus = i => eEls.forEach((el, k) => {
+      const on = i == null || N.edges[k][0] === i || N.edges[k][1] === i;
+      el.setAttribute('stroke-opacity', i == null ? base[k] : on ? Math.max(0.35, +base[k]) : 0.03);
+    });
+    N.nodes.forEach((nd, i) => {
+      const p = P[i];
+      s('circle', { cx: p.x, cy: p.y, r: p.r, fill: 'var(--s1)', stroke: 'var(--surface)', 'stroke-width': 2 }, svg);
+      if (!i) s('text', { class: 'strong halo', x: p.x, y: p.y + p.r + 15, 'text-anchor': 'middle', text: nd.name }, svg);
+      else {
+        const deg = p.a * 180 / Math.PI, flip = Math.cos(p.a) < 0, d = p.r + 7;
+        const tx = p.x + d * Math.cos(p.a), ty = p.y + d * Math.sin(p.a);
+        s('text', { class: 'strong', x: tx, y: ty, 'dominant-baseline': 'middle', 'text-anchor': flip ? 'end' : 'start', transform: `rotate(${flip ? deg + 180 : deg} ${tx} ${ty})`, text: nd.name }, svg);
+      }
+    });
+    N.nodes.forEach((nd, i) => {
+      const p = P[i], hit = s('circle', { cx: p.x, cy: p.y, r: Math.max(p.r, 13), fill: 'transparent', tabindex: 0, 'aria-label': `${nd.name}: ${fmt(nd.w)} emails on all links` }, svg);
+      const withC = i ? (N.edges.find(e => (e[0] === 0 && e[1] === i) || (e[1] === 0 && e[0] === i)) || [0, 0, 0])[2] : null;
+      bindTip(hit, () => ({ title: nd.name, rows: [
+        ...(withC != null ? [{ value: fmt(withC), label: 'emails with the central name', key: '--s1' }] : []),
+        { value: fmt(nd.w), label: 'emails on all links' }, { value: fmt(nd.deg), label: 'links in the full network' }] }));
+      hit.addEventListener('pointerenter', () => focus(i)); hit.addEventListener('pointerleave', () => focus(null));
+      hit.addEventListener('focus', () => focus(i)); hit.addEventListener('blur', () => focus(null));
+    });
+  });
+
+  const by = new Map(); for (const o of D.offshore) by.set(o.where, (by.get(o.where) || 0) + 1);
+  const c3 = card(g, { title: 'Name matches with the ICIJ offshore database', span: 1,
+    sub: `The site found ${D.offshore.length} names that are also written in the ICIJ Offshore Leaks database. A match of two names does not prove that they are the same person. Person names are not shown here. Many of these companies are ordinary public companies.` });
+  c3.fig.classList.add('span2');
+  hbar(c3.body, [...by].sort((a, b) => b[1] - a[1]).map(([k, n]) => ({ label: k, value: n, tip: [{ value: fmt(n), label: 'matched company records' }] })), { labelW: 170 });
+  c3.setTable([{ label: 'Company' }, { label: 'Jurisdiction' }, { label: 'Leak' }, { label: 'Role of the matched name' }, { label: 'From' }, { label: 'To' }],
+    D.offshore.map(o => [o.company, o.where, o.leak, o.role, o.from, o.to]));
+})();
+
+/* ---------- 6. data quality ---------- */
+(function () {
+  const q = D.quality, c = D.corpus, st = D.net.stats, g = $('#q-grid');
+  tiles($('#q-tiles'), [
+    { label: 'Documents without text', value: pct(c.in_documents - c.documents, c.in_documents), foot: fmt(c.in_documents - c.documents) + ' documents are not in the counts' },
+    { label: 'Repeated flight rows', value: pct(q.flight_dated - q.flight_distinct, q.flight_dated, 0), foot: 'Dated rows that repeat a date and route pair' },
+    { label: 'Flight rows without an aircraft', value: pct(q.flight_no_aircraft, q.flight_rows, 0), foot: fmt(q.flight_no_aircraft) + ' rows' },
+    { label: 'Network names with a label', value: pct(st.labelled, st.nodes, 0), foot: `${fmt(st.labelled)} of ${fmt(st.nodes)} names are in the 10,000 most frequent names` },
+  ]);
+  const c1 = card(g, { title: 'Coverage by release', sub: 'Share of the documents in each release that have text and are in the counts.' });
+  const rel = D.releases;
+  const wrap = h('div', { class: 'hb', style: '--lw:230px' });
+  for (const r of rel) {
+    const row = h('div', { class: 'hb-row', tabindex: '0' });
+    const fill = h('div', { class: 'meter-fill' }); fill.style.width = (100 * r.docs / r.in_docs).toFixed(1) + '%';
+    row.append(h('div', { class: 'hb-label', text: r.label, title: r.label }), h('div', { class: 'hb-cell' }, h('div', { class: 'meter-track' }, fill), h('span', { class: 'hb-val', text: pct(r.docs, r.in_docs) })));
+    bindTip(row, () => ({ title: r.label, rows: [{ value: fmt(r.docs), label: 'documents with text' }, { value: fmt(r.in_docs), label: 'documents in the release' }, { value: fmt(r.in_docs - r.docs), label: 'documents not counted' }] }));
+    wrap.append(row);
+  }
+  c1.body.append(wrap);
+  c1.setTable([{ label: 'Release' }, { label: 'Documents with text', num: 1 }, { label: 'Documents in the release', num: 1 }, { label: 'Coverage', num: 1 }], rel.map(r => [r.label, r.docs, r.in_docs, pct(r.docs, r.in_docs)]));
+
+  const c2 = card(g, { title: 'Findings', sub: 'Each finding gives a number and the limit that it sets.' });
+  c2.btn.hidden = true;
+  const F = [
+    ['No human review.', `The site marks all data as "${D.meta.review_state.replace(/_/g, ' ')}". Read errors are in all counts.`],
+    ['Names are split into many forms.', `${fmt(q.name_variants)} of the ${fmt(q.persons_10k)} most frequent person names are a cut or longer form of a different name in the list. The count of one person is divided between these forms, so a count for one name is too low.`],
+    ['Some names have the wrong kind.', `A manual check of the first ${q.misclassified_checked} organisation and place names found ${q.misclassified} personal names. The site also lists a bank as a person. ${fmt(q.unknown_kind_10k)} of the 10,000 most frequent names have no kind.`],
+    ['Flight rows are not flights.', `${fmt(q.flight_dated)} dated rows give only ${fmt(q.flight_distinct)} different date and route pairs. The same leg is written in many emails and lists. Use the pairs as the upper limit for a flight count.`],
+    ['Flight dates and aircraft are estimates.', `The date is the nearest date written before the route, or the Sent date of the email. ${pct(q.flight_no_aircraft, q.flight_rows, 0)} of the rows have no tail number. Passengers are not in the data.`],
+    ['The flight record has a gap.', `Only ${q.flight_gap_rows} dated rows are in 2006-2008. The pilot logbook ends in 2006 and the email records start in 2009. A low count in these years shows missing records, not fewer flights.`],
+    ['Document dates are approximate.', `${fmt(c.documents - q.docs_with_date)} processed documents (${pct(c.documents - q.docs_with_date, c.documents)}) have no usable date. ${fmt(q.docs_before_1990)} documents have a date before 1990, and ${fmt(q.docs_1953)} of them are in 1953. Examine such groups before you use them.`],
+    ['Email counts use different units.', `The site counts ${fmt(c.emails)} email records and ${fmt(c.emails_distinct)} different emails after it removes identical copies. ${pct(q.undated_emails, c.emails_distinct)} of the different emails have no readable Sent date.`],
+    ['The network covers email only.', `Links come from the sender and recipient lines of emails. Meetings, payments and telephone calls are not links. ${pct(st.centre_weight, st.weight, 0)} of the emails on links include the central name, because the releases are mostly the records of one person.`],
+  ];
+  const ul = h('ul', { class: 'findings' });
+  for (const [a, b] of F) ul.append(h('li', {}, h('b', { text: a }), h('p', { text: b })));
+  c2.body.append(ul);
+
+  const c3 = card(g, { title: 'Method', sub: '', span: 1 });
+  c3.fig.classList.add('span2'); c3.btn.hidden = true;
+  const pr = h('div', { class: 'prose' });
+  pr.append(
+    h('p', { text: 'The source site is a static application. It reads JSON files from its /data/ folder. The scraper downloaded only the summary files: corpus statistics, the yearly timeline, the monthly email index, the flight legs, the lists of the most frequent names, the email network, and the offshore matches. It made fewer than 40 requests, with a delay between them. The robots.txt file of the site permits all paths.' }),
+    h('p', { text: 'The scraper did not download the 1.4 million document pages. The dashboards do not show flight text snippets, email subjects or email addresses.' }),
+    h('p', { text: `The lists of person names are limited to the first ${D.names_meta.caps.person} names with two or more full words. Lower ranks have more reading errors and are more likely to be private persons. The raw files in the data folder contain the full lists from the site.` }),
+    h('p', {}, 'To make the page again, run ', h('code', { text: 'python3 scrape.py --refresh' }), ' and then ', h('code', { text: 'python3 build.py' }), '.'));
+  c3.body.append(pr);
+})();
+</script>
+</body>
+</html>
